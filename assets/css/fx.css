@@ -55,11 +55,21 @@ main { overflow-x: clip; }
 .fx-names span { position: absolute; left: 0; right: 0; top: 16%; text-align: center; font-family: var(--display, sans-serif); font-size: clamp(2.6rem, 10.4vw, 11rem); line-height: 1; letter-spacing: -.03em; white-space: nowrap; color: #fff; will-change: transform, opacity; }
 .fx-stage { position: relative; width: min(56vw, 860px, 88vh); aspect-ratio: 1320 / 733; margin-top: 13vh; perspective: 1500px; z-index: 2; }
 .fx-card { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7); will-change: transform; }
-.fx-card img { width: 100%; height: 100%; object-fit: cover; }
+.fx-card { user-select: none; -webkit-user-drag: none; background: #000; }
+.fx-card img, .fx-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fx-card video { opacity: 0; pointer-events: none; }
+/* full-screen moment: a soft shade keeps the controls readable over the film */
+.fx-stick::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%; z-index: 2; pointer-events: none; background: linear-gradient(transparent, rgba(8,8,24,.85)); opacity: 0; transition: opacity .3s; }
+.fx-stick.is-big::after { opacity: 1; }
+.fx-skip { position: absolute; right: clamp(16px, 3vw, 44px); bottom: clamp(20px, 5vh, 46px); z-index: 4; background: rgba(13,14,36,.6); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; font: 600 .92rem/1 var(--text, sans-serif); padding: 12px 14px; cursor: pointer; }
+.fx-skip:hover { background: #fff; color: #0D0E24; }
 .fx-dots { position: absolute; bottom: clamp(20px, 5vh, 46px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; z-index: 3; padding: 0 12px; }
 .fx-dots button { background: none; border: 0; border-bottom: 2px solid rgba(255,255,255,.25); color: rgba(255,255,255,.72); font: 600 .92rem/1 var(--text, sans-serif); padding: 12px 10px; cursor: pointer; transition: color .2s, border-color .2s; }
+.fx-dots button { position: relative; }
+.fx-dots button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--red-on-dark, #FF4A36); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .fx-dots button:hover, .fx-dots button[aria-current="true"] { color: #fff; border-color: #fff; }
 @media (max-width: 700px) {
+  .fx-skip { top: 84px; bottom: auto; right: 12px; font-size: .8rem; padding: 10px; }
   .fx-stage { width: 82vw; margin-top: 0; }
   .fx-names span { top: 25%; font-size: 9.6vw; }
   .fx-dots button { font-size: .8rem; padding: 10px 6px; }
@@ -73,3 +83,12 @@ main { overflow-x: clip; }
   .fx-galaxy, .fx-cursor, .fx-dot, .fx-progress { display: none !important; }
   .fx-wipe img { clip-path: none !important; }
 }
+
+/* the job title is part of the main heading */
+.hero h1 .hero-role { display: block; font-family: var(--text, sans-serif); line-height: 1.3; letter-spacing: 0; }
+/* no big cursor over the full-screen film; the controls get a solid backing */
+.fx-film .fx-cursor.is-big { opacity: 0; }
+.fx-stick.is-big .fx-dots { background: rgba(8,8,24,.72); border-radius: 12px; padding: 2px 12px 6px; }
+.fx-stick.is-big .fx-dots button { color: #fff; }
+.fx-stick.is-big .fx-skip { background: rgba(8,8,24,.8); }
+@media (max-width: 999px) { .fx-skip { display: none; } }
