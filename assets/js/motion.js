@@ -4,7 +4,7 @@
 (function () {
   var me = document.currentScript && document.currentScript.src;
   if (!me) return;
-  var v = "?v=20261227";
+  var v = "?v=20261228";
   var css = document.createElement("link");
   css.rel = "stylesheet"; css.href = new URL("../css/fx.css" + v, me).href;
   document.head.appendChild(css);
@@ -27,7 +27,7 @@
   /* ---------- 1. hero intro ---------- */
   var h1 = document.querySelector(".hero h1");
   if (h1) {
-    h1.setAttribute("aria-label", $(".line", h1).map(function (l) { return l.textContent.trim(); }).join(" "));
+    h1.setAttribute("aria-label", $(".line", h1).concat($(".hero-role", h1)).map(function (l) { return l.textContent.trim(); }).join(" "));
     $(".line", h1).forEach(function (line) {
       var txt = line.textContent;
       line.textContent = "";

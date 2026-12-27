@@ -6,6 +6,7 @@
   "use strict";
   var doc = document, root = doc.documentElement;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var here = doc.currentScript && doc.currentScript.src;
   var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   var sr = (root.lang || "").indexOf("sr") === 0;
   var $ = function (s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); };
@@ -146,11 +147,18 @@
 
   /* ---------- 5b. scroll-driven 3D slot showcase ---------- */
   var GAMES = [
-    { k: "s1", n: "Blade of Olympus", c: "#7A0F0C" }, { k: "s3", n: "Book of Anubis", c: "#0B3A52" },
-    { k: "s5", n: "Jelly Bonanza", c: "#A62F7E" }, { k: "s9", n: "Crystal Cherries", c: "#B3271B" },
+    { k: "s1", n: "Blade of Olympus", c: "#7A0F0C", v: "slot-olympus.mp4" }, { k: "s3", n: "Book of Anubis", c: "#0B3A52", v: "slot-anubis.mp4" },
+    { k: "s5", n: "Jelly Bonanza", c: "#A62F7E", v: "slot-jelly.mp4" }, { k: "s9", n: "Crystal Cherries", c: "#B3271B" },
     { k: "s10", n: "Retro Spin", c: "#4A1D4F" }
   ];
-  var show = null, showEl, stick, cards = [], names = [], dots = [], pos = 0, active = -1;
+  /* On a computer the first three games play as a film driven by scroll: the card grows to full screen,
+     scrolling moves the scene forward and back, then it shrinks into the original cover with its link.
+     Phones, small windows and data-saver keep the light picture version. */
+  var film = fine && innerWidth >= 1000 && !!here && !!window.fetch && !!window.URL &&
+    !(navigator.connection && navigator.connection.saveData);
+  var REST = 0.12, GROW = 0.3, PLAY = 0.95, SHRINK = 0.3, HOLD = 0.28, MOVE = 0.42, STILL = 0.3;
+  var show = null, showEl, stick, stage, title, cards = [], names = [], dots = [], active = -1, dragged = false, tl = null, total = 0;
+  var ease = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   (function () {
     var at = mq || anchor; if (!at) return;
     var games = GAMES.map(function (g) {
@@ -158,58 +166,120 @@
       g.a = li.querySelector("a").href; g.img = li.querySelector("img").src; return g;
     }).filter(Boolean);
     if (games.length < 3) return;
+    /* timeline, in screen heights */
+    games.forEach(function (g, i) {
+      g.film = film && !!g.v; g.t0 = total;
+      if (g.film) { g.play = total + REST + GROW; g.end = g.play + PLAY; g.card = g.end + SHRINK; g.out = g.card + HOLD; }
+      else { g.card = total; g.out = total + STILL; }
+      total = g.out + (i < games.length - 1 ? MOVE : 0);
+    });
     showEl = doc.createElement("section"); showEl.className = "fx-show";
     showEl.setAttribute("aria-label", sr ? "Slot igre koje sam dizajnirao" : "Slot games I designed");
-    showEl.style.height = (100 + games.length * 55) + "vh";
+    showEl.style.height = Math.round(100 + total * 100) + "vh";
     stick = doc.createElement("div"); stick.className = "fx-stick";
-    stick.innerHTML = '<p class="fx-show-t">' + (sr ? "Slot igre koje sam dizajnirao" : "Slot games I designed") + "</p>";
+    title = doc.createElement("p"); title.className = "fx-show-t";
+    title.textContent = sr ? "Slot igre koje sam dizajnirao" : "Slot games I designed";
     var nameBox = doc.createElement("div"); nameBox.className = "fx-names"; nameBox.setAttribute("aria-hidden", "true");
-    var stage = doc.createElement("div"); stage.className = "fx-stage";
+    stage = doc.createElement("div"); stage.className = "fx-stage";
     var nav = doc.createElement("div"); nav.className = "fx-dots";
     games.forEach(function (g, i) {
       var n = doc.createElement("span"); n.textContent = g.n; nameBox.appendChild(n); names.push(n);
-      var a = doc.createElement("a"); a.className = "fx-card"; a.href = g.a; a.target = "_blank"; a.rel = "noopener";
+      var a = doc.createElement("a"); a.className = "fx-card"; a.href = g.a; a.target = "_blank"; a.rel = "noopener"; a.draggable = false;
       a.setAttribute("aria-label", g.n + (sr ? ", ceo projekat na Behance-u (otvara se u novom tabu)" : ", full project on Behance (opens in a new tab)"));
-      a.innerHTML = '<img src="' + g.img + '" width="1320" height="733" alt="" loading="lazy" decoding="async">';
-      a.addEventListener("click", function (e) { if (i !== active) { e.preventDefault(); go(i); } });
-      a.addEventListener("focus", function () { if (a.matches(":focus-visible") && i !== active) go(i); });
+      a.innerHTML = '<img src="' + g.img + '" width="1320" height="733" alt="" loading="lazy" decoding="async" draggable="false">';
+      if (g.film) {
+        g.el = doc.createElement("video"); g.el.muted = true; g.el.playsInline = true; g.el.preload = "auto";
+        g.el.setAttribute("muted", ""); g.el.setAttribute("aria-hidden", "true"); g.el.tabIndex = -1;
+        a.appendChild(g.el);
+      }
+      a.addEventListener("click", function (e) { if (dragged || !a.classList.contains("is-active")) { e.preventDefault(); if (!dragged) go(g.card + 0.1); } });
+      a.addEventListener("focus", function () { if (a.matches(":focus-visible") && !a.classList.contains("is-active")) go(g.card + 0.1); });
       stage.appendChild(a); cards.push(a);
       var b = doc.createElement("button"); b.type = "button"; b.textContent = g.n;
-      b.addEventListener("click", function () { go(i); });
+      b.addEventListener("click", function () { go(g.t0 + (g.film ? 0.02 : 0.1)); });
       nav.appendChild(b); dots.push(b);
     });
-    stick.appendChild(nameBox); stick.appendChild(stage); stick.appendChild(nav); showEl.appendChild(stick);
+    var next = doc.querySelector("#radovi, #work, .works") || (doc.querySelector(".grid") || {}).parentNode;
+    stick.appendChild(title); stick.appendChild(nameBox); stick.appendChild(stage); stick.appendChild(nav);
+    if (next) {
+      var skip = doc.createElement("button"); skip.type = "button"; skip.className = "fx-skip";
+      skip.textContent = sr ? "Preskoči na radove" : "Skip to my work";
+      skip.addEventListener("click", function () { next.scrollIntoView({ behavior: "auto" }); });
+      stick.appendChild(skip);
+    }
+    showEl.appendChild(stick);
     at.parentNode.insertBefore(showEl, at.nextSibling);
     show = games;
+    /* drag left or right with the mouse to change the game */
+    var dx = null;
+    if (fine) {
+      stage.addEventListener("pointerdown", function (e) { dx = e.clientX; dragged = false; });
+      addEventListener("pointerup", function (e) {
+        if (dx === null) return;
+        var d = e.clientX - dx; dx = null;
+        if (Math.abs(d) < 60) return;
+        dragged = true; setTimeout(function () { dragged = false; }, 50);
+        var to = show[clamp(active + (d < 0 ? 1 : -1), 0, show.length - 1)];
+        go(to.t0 + (to.film ? 0.02 : 0.1));
+      });
+    }
   })();
-  function go(i) {
-    var span = showEl.offsetHeight - innerHeight;
-    scrollTo({ top: showEl.getBoundingClientRect().top + scrollY + span * (i / (show.length - 1)), behavior: "smooth" });
+  function go(t) {
+    scrollTo({ top: showEl.getBoundingClientRect().top + scrollY + (showEl.offsetHeight - innerHeight) * (t / total), behavior: "smooth" });
+  }
+  function load(g) {
+    if (!g || !g.film || g.asked) return;
+    g.asked = true;
+    fetch(new URL("../video/" + g.v, here).href).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+      g.el.addEventListener("loadeddata", function () { g.ready = true; }, { once: true });
+      g.el.src = URL.createObjectURL(b);
+    }).catch(function () { /* the picture stays */ });
   }
   function drawShow() {
     var b = showEl.getBoundingClientRect();
-    if (b.bottom < -50 || b.top > innerHeight + 50) return;
-    var span = b.height - innerHeight, p = clamp(-b.top / span, 0, 1) * (show.length - 1);
-    /* rest on each game for a moment, then move to the next */
-    var base = Math.floor(p), f = p - base; f = clamp((f - 0.25) / 0.5, 0, 1); f = f * f * (3 - 2 * f);
-    pos += (base + f - pos) * 0.14;
-    var w = cards[0].offsetWidth, my2 = fine ? (my / innerHeight - 0.5) : 0, mx2 = fine ? (mx / innerWidth - 0.5) : 0;
+    if (b.top < innerHeight * 2 && b.bottom > -innerHeight) load(show[Math.max(active, 0)]);
+    if (b.bottom < -50 || b.top > innerHeight + 50) { root.classList.remove("fx-film"); return; }
+    var want = clamp(-b.top / (b.height - innerHeight), 0, 1) * total;
+    tl = tl === null || Math.abs(want - tl) > 2.5 ? want : tl + (want - tl) * 0.14;
+    /* where are we: which card is in front, how large it is, how far the film is */
+    var pos = 0, big = 0, now = 0;
+    show.forEach(function (g, i) {
+      if (tl < g.t0 && i) return;
+      pos = i + (i < show.length - 1 ? ease((tl - g.out) / MOVE) : 0);
+      big = 0;
+      if (g.film) big = ease((tl - g.t0 - REST) / GROW) * (1 - ease((tl - g.end) / SHRINK));
+    });
+    now = clamp(Math.round(pos), 0, show.length - 1);
+    var w = cards[0].offsetWidth, h = cards[0].offsetHeight, sw = stick.clientWidth, sh = stick.clientHeight;
+    var cover = Math.max(sw / w, sh / h) * 1.01, off = sh / 2 - (stage.offsetTop + h / 2);
+    var my2 = fine ? (my / innerHeight - 0.5) : 0, mx2 = fine ? (mx / innerWidth - 0.5) : 0;
     cards.forEach(function (c, i) {
-      var d = i - pos, ad = Math.abs(d), s = clamp(d, -1, 1);
-      c.style.transform = "translate3d(" + (s * w * 0.62 + (d - s) * w * 0.3).toFixed(1) + "px,0," + (-Math.min(ad, 2.5) * 340).toFixed(1) + "px) rotateY(" +
-        (-s * 48 + (1 - Math.min(ad, 1)) * mx2 * 16).toFixed(2) + "deg) rotateX(" + ((1 - Math.min(ad, 1)) * -my2 * 12).toFixed(2) + "deg)";
+      var d = i - pos, ad = Math.abs(d), s = clamp(d, -1, 1), e = i === now ? big : 0, tl2 = (1 - Math.min(ad, 1)) * (1 - e);
+      c.style.transform = "translate3d(" + (s * w * 0.62 + (d - s) * w * 0.3).toFixed(1) + "px," + (off * e).toFixed(1) + "px," + (-Math.min(ad, 2.5) * 340).toFixed(1) + "px) rotateY(" +
+        (-s * 48 + tl2 * mx2 * 16).toFixed(2) + "deg) rotateX(" + (tl2 * -my2 * 12).toFixed(2) + "deg) scale(" + (1 + (cover - 1) * e).toFixed(4) + ")";
       c.style.opacity = clamp(2.3 - ad, 0, 1).toFixed(3);
       c.style.zIndex = String(10 - Math.round(ad * 2));
-      c.style.filter = "brightness(" + (1 - Math.min(ad, 1) * 0.5).toFixed(2) + ")";
+      c.style.borderRadius = (16 * (1 - e)).toFixed(1) + "px";
+      c.style.filter = ad < 0.01 ? "none" : "brightness(" + (1 - Math.min(ad, 1) * 0.5).toFixed(2) + ")";
+      c.classList.toggle("is-active", i === now && e < 0.15);
       names[i].style.transform = "translate3d(" + (d * -60).toFixed(1) + "vw,0,0)";
       names[i].style.opacity = clamp(1 - ad * 1.6, 0, 1).toFixed(3);
+      var g = show[i];
+      if (!g.film) return;
+      var q = clamp((tl - g.play + GROW * 0.6) / (PLAY + GROW * 0.6), 0, 1);
+      dots[i].style.setProperty("--p", q.toFixed(3));
+      if (!g.ready || ad > 1) return;
+      /* fade back to the original cover while the card shrinks */
+      g.el.style.opacity = (1 - ease((tl - g.end) / SHRINK)).toFixed(3);
+      var t = q * (g.el.duration - 0.06);
+      if (!g.el.seeking && Math.abs(g.el.currentTime - t) > 0.02) g.el.currentTime = t;
     });
-    var now = clamp(Math.round(pos), 0, show.length - 1);
+    title.style.opacity = (1 - big).toFixed(3);
+    stick.classList.toggle("is-big", big > 0.5); root.classList.toggle("fx-film", big > 0.1);
     if (now !== active) {
-      active = now;
+      active = now; load(show[now]); load(show[now + 1]);
       stick.style.setProperty("--c", show[now].c);
       dots.forEach(function (d, i) { d.setAttribute("aria-current", String(i === now)); });
-      cards.forEach(function (c, i) { c.classList.toggle("is-active", i === now); });
     }
   }
   /* the new sections push everything below down: let GSAP recalculate */
