@@ -1,5 +1,18 @@
 /* Borislav Knežević – GSAP animations (runs after main.js).
    If GSAP doesn't load or the visitor prefers reduced motion, the site works without animations. */
+/* load interactive effects (fx.css + fx.js) next to this file */
+(function () {
+  var me = document.currentScript && document.currentScript.src;
+  if (!me) return;
+  var v = "?v=20261227";
+  var css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = new URL("../css/fx.css" + v, me).href;
+  document.head.appendChild(css);
+  var js = document.createElement("script");
+  js.src = new URL("fx.js" + v, me).href; js.defer = true;
+  document.head.appendChild(js);
+})();
+
 (function () {
   "use strict";
   var root = document.documentElement;
