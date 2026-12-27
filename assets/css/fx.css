@@ -1,0 +1,75 @@
+/* Borislav Knežević – interactive effects (galaxy, tilt, cursor, marquee, progress) */
+
+/* ---------- scroll progress ---------- */
+.fx-progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 80; background: var(--red, #F21F0C); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+/* ---------- hero galaxy ---------- */
+.hero { isolation: isolate; }
+.fx-galaxy { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+.fx-galaxy.is-on { opacity: 1; }
+.hero .stripes { z-index: 0; }
+.hero-grid { z-index: 1; }
+
+/* ---------- 3D tilt ---------- */
+.fx-tilt { transform-style: preserve-3d; will-change: transform; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.fx-tilt.is-tilting { transition: transform .08s linear; }
+.fx-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.28), rgba(255,255,255,0) 55%); mix-blend-mode: soft-light; }
+.fx-tilt.is-tilting .fx-glare { opacity: 1; }
+.work-btn { position: relative; }
+
+/* ---------- custom cursor (mouse only) ---------- */
+.fx-cursor, .fx-dot { position: fixed; left: 0; top: 0; z-index: 95; pointer-events: none; border-radius: 50%; }
+.fx-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--red, #F21F0C); }
+.fx-cursor { width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 1.5px solid rgba(255,255,255,.55);
+  display: grid; place-items: center; transition: width .25s, height .25s, margin .25s, background-color .25s, border-color .25s; }
+.fx-cursor span { font: 600 12px/1 var(--text, sans-serif); color: #fff; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.fx-cursor.is-big { width: 88px; height: 88px; margin: -44px 0 0 -44px; background: var(--red-btn, #D3190A); border-color: transparent; }
+.fx-cursor.is-big span { opacity: 1; }
+.fx-cursor.is-link { width: 56px; height: 56px; margin: -28px 0 0 -28px; border-color: var(--red, #F21F0C); }
+.fx-cursor.is-hidden, .fx-dot.is-hidden { opacity: 0; }
+@media (hover: none), (pointer: coarse) { .fx-cursor, .fx-dot { display: none; } }
+
+/* ---------- velocity marquee ---------- */
+.fx-marquee { position: relative; overflow: hidden; padding: clamp(18px, 3vw, 34px) 0; border-bottom: 1px solid var(--navy-3, #262A55); user-select: none; }
+.fx-marquee .row { display: flex; width: max-content; will-change: transform; }
+.fx-marquee .row + .row { margin-top: 6px; }
+.fx-marquee span { font-family: var(--display, sans-serif); font-size: clamp(2.4rem, 7vw, 6.2rem); line-height: 1.02; letter-spacing: -.02em; padding-right: .55em; white-space: nowrap; }
+.fx-marquee .row:nth-child(1) span { color: #fff; }
+.fx-marquee .row:nth-child(1) span:nth-child(even) { color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,.55); }
+.fx-marquee .row:nth-child(2) span { color: transparent; -webkit-text-stroke: 1.5px rgba(242,31,12,.85); }
+.fx-marquee .row:nth-child(2) span:nth-child(odd) { color: var(--red, #F21F0C); -webkit-text-stroke: 0; }
+
+/* the ring carries the label, so the dot steps aside */
+.fx-cursor.is-big ~ .fx-dot, .fx-dot:has(~ .fx-cursor.is-big) { opacity: 0; }
+
+/* the contact form slides in from the right; do not let it widen the page on phones */
+main { overflow-x: clip; }
+
+/* ---------- scroll-driven slot showcase ---------- */
+.fx-show { position: relative; }
+.fx-stick { --c: #7A0F0C; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--navy, #0D0E24); }
+.fx-stick::before { content: ""; position: absolute; inset: 0; background-color: var(--c); transition: background-color .7s ease; -webkit-mask: radial-gradient(ellipse 75% 70% at 50% 50%, #000 10%, transparent 100%); mask: radial-gradient(ellipse 75% 70% at 50% 50%, #000 10%, transparent 100%); }
+.fx-show-t { position: absolute; top: clamp(84px, 13vh, 130px); font-weight: 600; font-size: clamp(1.05rem, 1.6vw, 1.3rem); z-index: 3; }
+.fx-names { position: absolute; inset: 0; pointer-events: none; }
+.fx-names span { position: absolute; left: 0; right: 0; top: 16%; text-align: center; font-family: var(--display, sans-serif); font-size: clamp(2.6rem, 10.4vw, 11rem); line-height: 1; letter-spacing: -.03em; white-space: nowrap; color: #fff; will-change: transform, opacity; }
+.fx-stage { position: relative; width: min(56vw, 860px, 88vh); aspect-ratio: 1320 / 733; margin-top: 13vh; perspective: 1500px; z-index: 2; }
+.fx-card { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 40px 80px -20px rgba(0,0,0,.7); will-change: transform; }
+.fx-card img { width: 100%; height: 100%; object-fit: cover; }
+.fx-dots { position: absolute; bottom: clamp(20px, 5vh, 46px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; z-index: 3; padding: 0 12px; }
+.fx-dots button { background: none; border: 0; border-bottom: 2px solid rgba(255,255,255,.25); color: rgba(255,255,255,.72); font: 600 .92rem/1 var(--text, sans-serif); padding: 12px 10px; cursor: pointer; transition: color .2s, border-color .2s; }
+.fx-dots button:hover, .fx-dots button[aria-current="true"] { color: #fff; border-color: #fff; }
+@media (max-width: 700px) {
+  .fx-stage { width: 82vw; margin-top: 0; }
+  .fx-names span { top: 25%; font-size: 9.6vw; }
+  .fx-dots button { font-size: .8rem; padding: 10px 6px; }
+}
+
+/* ---------- section reveal: image wipe ---------- */
+.fx-wipe img { clip-path: inset(0 0 100% 0); transition: clip-path 1s cubic-bezier(.7,0,.2,1), transform .45s cubic-bezier(.2,.7,.2,1); }
+.fx-wipe.is-in img { clip-path: inset(0 0 0 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-galaxy, .fx-cursor, .fx-dot, .fx-progress { display: none !important; }
+  .fx-wipe img { clip-path: none !important; }
+}
