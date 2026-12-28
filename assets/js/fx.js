@@ -148,10 +148,10 @@
   /* ---------- 5b. scroll-driven 3D slot showcase ---------- */
   var GAMES = [
     { k: "s1", n: "Blade of Olympus", c: "#7A0F0C", v: "slot-olympus.mp4" }, { k: "s3", n: "Book of Anubis", c: "#0B3A52", v: "slot-anubis.mp4" },
-    { k: "s5", n: "Jelly Bonanza", c: "#A62F7E", v: "slot-jelly.mp4" }, { k: "s9", n: "Crystal Cherries", c: "#B3271B" },
-    { k: "s10", n: "Retro Spin", c: "#4A1D4F" }
+    { k: "s5", n: "Jelly Bonanza", c: "#A62F7E", v: "slot-jelly.mp4" }, { k: "s9", n: "Crystal Cherries", c: "#B3271B", v: "slot-cherries.mp4" },
+    { k: "s10", n: "Retro Spin", c: "#4A1D4F", v: "slot-retro.mp4" }
   ];
-  /* On a computer the first three games play as a film driven by scroll: the card grows to full screen,
+  /* On a computer the games play as a film driven by scroll: the card grows to full screen,
      scrolling moves the scene forward and back, then it shrinks into the original cover with its link.
      Phones, small windows and data-saver keep the light picture version. */
   var film = fine && innerWidth >= 1000 && !!here && !!window.fetch && !!window.URL &&

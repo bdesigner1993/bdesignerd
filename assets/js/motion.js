@@ -4,7 +4,7 @@
 (function () {
   var me = document.currentScript && document.currentScript.src;
   if (!me) return;
-  var v = "?v=20261228";
+  var v = "?v=20261229";
   var css = document.createElement("link");
   css.rel = "stylesheet"; css.href = new URL("../css/fx.css" + v, me).href;
   document.head.appendChild(css);
