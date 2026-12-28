@@ -1,7 +1,7 @@
 /* Borislav Knežević – interactive effects. No libraries.
    1. scroll progress bar   2. hero particle galaxy (reacts to mouse and scroll)
    3. 3D tilt + glare on works, videos and the slot machine   4. custom cursor
-   5. velocity marquee, then a scroll-driven 3D slot showcase   6. magnetic buttons   7. image wipe on videos */
+   5. velocity marquee, then a 3D slot showcase   6. magnetic buttons   7. image wipe on videos */
 (function () {
   "use strict";
   var doc = document, root = doc.documentElement;
@@ -145,38 +145,30 @@
     });
   }
 
-  /* ---------- 5b. scroll-driven 3D slot showcase ---------- */
+  /* ---------- 5b. 3D slot showcase ---------- */
   var GAMES = [
     { k: "s1", n: "Blade of Olympus", c: "#7A0F0C", v: "slot-olympus.mp4" }, { k: "s3", n: "Book of Anubis", c: "#0B3A52", v: "slot-anubis.mp4" },
     { k: "s5", n: "Jelly Bonanza", c: "#A62F7E", v: "slot-jelly.mp4" }, { k: "s9", n: "Crystal Cherries", c: "#B3271B", v: "slot-cherries.mp4" },
     { k: "s10", n: "Retro Spin", c: "#4A1D4F", v: "slot-retro.mp4" }
   ];
-  /* On a computer the games play as a film driven by scroll: the card grows to full screen,
-     scrolling moves the scene forward and back, then it shrinks into the original cover with its link.
-     Phones, small windows and data-saver keep the light picture version. */
+  /* One screen: drag, swipe, arrows or the names below change the game, and scrolling goes straight past.
+     On a computer the game in front comes alive: the card grows, its film plays once,
+     then it shrinks back into the original cover with its link. Phones and data-saver keep the pictures. */
   var film = fine && innerWidth >= 1000 && !!here && !!window.fetch && !!window.URL &&
     !(navigator.connection && navigator.connection.saveData);
-  var REST = 0.12, GROW = 0.3, PLAY = 0.95, SHRINK = 0.3, HOLD = 0.28, MOVE = 0.42, STILL = 0.3;
-  var show = null, showEl, stick, stage, title, cards = [], names = [], dots = [], active = -1, dragged = false, tl = null, total = 0;
+  var show = null, showEl, stick, stage, title, tip, prev, next, cards = [], names = [], dots = [];
+  var active = -1, at = 0, swipe = 0, swiping = false, dragged = false, big = 0, playing = null, seen = false;
   var ease = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   (function () {
-    var at = mq || anchor; if (!at) return;
+    var place = mq || anchor; if (!place) return;
     var games = GAMES.map(function (g) {
       var li = doc.querySelector('.work[data-key="' + g.k + '"]'); if (!li) return null;
-      g.a = li.querySelector("a").href; g.img = li.querySelector("img").src; return g;
+      g.a = li.querySelector("a").href; g.img = li.querySelector("img").src; g.film = film && !!g.v; return g;
     }).filter(Boolean);
     if (games.length < 3) return;
-    /* timeline, in screen heights */
-    games.forEach(function (g, i) {
-      g.film = film && !!g.v; g.t0 = total;
-      if (g.film) { g.play = total + REST + GROW; g.end = g.play + PLAY; g.card = g.end + SHRINK; g.out = g.card + HOLD; }
-      else { g.card = total; g.out = total + STILL; }
-      total = g.out + (i < games.length - 1 ? MOVE : 0);
-    });
-    showEl = doc.createElement("section"); showEl.className = "fx-show";
+    showEl = doc.createElement("section"); showEl.className = "fx-show " + (film ? "is-film" : "is-flat");
     showEl.setAttribute("aria-label", sr ? "Slot igre koje sam dizajnirao" : "Slot games I designed");
-    if (film) showEl.style.height = Math.round(100 + total * 100) + "vh"; else showEl.classList.add("is-flat");
-    stick = doc.createElement("div"); stick.className = "fx-stick";
+    stick = doc.createElement("div"); stick.className = "fx-stick fx-swipe";
     title = doc.createElement("p"); title.className = "fx-show-t";
     title.textContent = sr ? "Slot igre koje sam dizajnirao" : "Slot games I designed";
     var nameBox = doc.createElement("div"); nameBox.className = "fx-names"; nameBox.setAttribute("aria-hidden", "true");
@@ -192,73 +184,78 @@
         g.el.setAttribute("muted", ""); g.el.setAttribute("aria-hidden", "true"); g.el.tabIndex = -1;
         a.appendChild(g.el);
       }
-      a.addEventListener("click", function (e) { if (dragged || !a.classList.contains("is-active")) { e.preventDefault(); if (!dragged) { if (film) go(g.card + 0.1); else settle(i); } } });
-      a.addEventListener("focus", function () { if (a.matches(":focus-visible") && !a.classList.contains("is-active")) { if (film) go(g.card + 0.1); else settle(i); } });
+      a.addEventListener("click", function (e) {
+        if (!dragged && a.classList.contains("is-active")) return;
+        e.preventDefault();
+        if (dragged) return;
+        if (i === at) stop(); else settle(i);
+      });
+      a.addEventListener("focus", function () { if (a.matches(":focus-visible") && i !== at) settle(i); });
       stage.appendChild(a); cards.push(a);
       var b = doc.createElement("button"); b.type = "button"; b.textContent = g.n;
-      b.addEventListener("click", function () { if (film) go(g.t0 + 0.02); else settle(i); });
+      b.addEventListener("click", function () { if (i === at) { g.done = false; } else settle(i); });
       nav.appendChild(b); dots.push(b);
     });
-    var next = doc.querySelector("#radovi, #work, .works") || (doc.querySelector(".grid") || {}).parentNode;
-    stick.appendChild(title); stick.appendChild(nameBox); stick.appendChild(stage); stick.appendChild(nav);
-    if (next) {
-      var skip = doc.createElement("button"); skip.type = "button"; skip.className = "fx-skip";
-      skip.textContent = sr ? "Preskoči na radove" : "Skip to my work";
-      skip.addEventListener("click", function () { next.scrollIntoView({ behavior: "auto" }); });
-      stick.appendChild(skip);
-    }
+    var arrow = function (dir, text) {
+      var b = doc.createElement("button"); b.type = "button"; b.className = "fx-arrow " + (dir < 0 ? "is-prev" : "is-next");
+      b.setAttribute("aria-label", text);
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>';
+      b.addEventListener("click", function () { step(dir); });
+      return b;
+    };
+    prev = arrow(-1, sr ? "Prethodna igra" : "Previous game"); next = arrow(1, sr ? "Sledeća igra" : "Next game");
+    tip = doc.createElement("p"); tip.className = "fx-tip";
+    tip.textContent = sr ? "Prevuci levo ili desno" : "Swipe left or right";
+    [title, nameBox, stage, tip, nav, prev, next].forEach(function (x) { stick.appendChild(x); });
     showEl.appendChild(stick);
-    at.parentNode.insertBefore(showEl, at.nextSibling);
+    place.parentNode.insertBefore(showEl, place.nextSibling);
     show = games;
-    /* drag left or right with the mouse to change the game */
-    var dx = null;
-    if (film) {
-      stage.addEventListener("pointerdown", function (e) { dx = e.clientX; dragged = false; });
-      addEventListener("pointerup", function (e) {
-        if (dx === null) return;
-        var d = e.clientX - dx; dx = null;
-        if (Math.abs(d) < 60) return;
-        dragged = true; setTimeout(function () { dragged = false; }, 50);
-        var to = show[clamp(active + (d < 0 ? 1 : -1), 0, show.length - 1)];
-        go(to.t0 + (to.film ? 0.02 : 0.1));
-      });
-    } else {
-      /* phones and tablets: the cards follow the finger, then settle on the next or previous game */
-      var tip = doc.createElement("p"); tip.className = "fx-tip";
-      tip.textContent = sr ? "Prevuci levo ili desno" : "Swipe left or right";
-      stick.insertBefore(tip, nav);
-      stick.classList.add("fx-swipe");
-      var sx = null, st0 = 0;
-      stick.addEventListener("pointerdown", function (e) {
-        if (!e.isPrimary || e.target.closest("button")) return;
-        sx = e.clientX; st0 = e.timeStamp; dragged = false;
-      });
-      addEventListener("pointermove", function (e) {
-        if (sx === null || !e.isPrimary) return;
-        var d = e.clientX - sx;
-        if (Math.abs(d) > 8) dragged = true;
-        /* resist at the first and the last game */
-        if ((active === 0 && d > 0) || (active === show.length - 1 && d < 0)) d *= 0.3;
-        swipe = -d / (cards[0].offsetWidth * 0.75); swiping = true;
-      });
-      var end = function (e) {
-        if (sx === null || !e.isPrimary) return;
-        var d = e.clientX - sx, quick = e.timeStamp - st0 < 300; sx = null; swiping = false;
-        setTimeout(function () { dragged = false; }, 60);
-        if (e.type === "pointercancel" || Math.abs(d) < (quick ? 25 : 60)) return;
-        tip.classList.add("is-done");
-        settle(clamp(from + (d < 0 ? 1 : -1), 0, show.length - 1));
-      };
-      addEventListener("pointerup", end); addEventListener("pointercancel", end);
-      stick.addEventListener("dragstart", function (e) { e.preventDefault(); });
-    }
+
+    /* the cards follow the finger or the mouse, then settle on a game */
+    var sx = null, st0 = 0;
+    stick.addEventListener("pointerdown", function (e) {
+      if (!e.isPrimary || e.button > 0 || e.target.closest("button")) return;
+      sx = e.clientX; st0 = e.timeStamp; dragged = false;
+    });
+    addEventListener("pointermove", function (e) {
+      if (sx === null || !e.isPrimary) return;
+      var d = e.clientX - sx;
+      if (!dragged && Math.abs(d) <= 8) return;
+      if (!dragged) stop();
+      dragged = true; swiping = true;
+      /* resist at the first and the last game */
+      if ((at === 0 && d > 0) || (at === show.length - 1 && d < 0)) d *= 0.3;
+      swipe = -d / (cards[0].offsetWidth * 0.75);
+    });
+    var end = function (e) {
+      if (sx === null || !e.isPrimary) return;
+      var d = e.clientX - sx, quick = e.timeStamp - st0 < 300; sx = null; swiping = false;
+      setTimeout(function () { dragged = false; }, 60);
+      if (e.type === "pointercancel" || Math.abs(d) < (quick ? 25 : 60)) return;
+      step(d < 0 ? 1 : -1);
+    };
+    addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    stick.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    /* sideways trackpad gesture */
+    var lock = 0;
+    stick.addEventListener("wheel", function (e) {
+      if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5 || Math.abs(e.deltaX) < 6) return;
+      e.preventDefault();
+      if (e.timeStamp < lock) { lock = Math.max(lock, e.timeStamp + 120); return; }
+      lock = e.timeStamp + 650; step(e.deltaX > 0 ? 1 : -1);
+    }, { passive: false });
+    addEventListener("keydown", function (e) {
+      if (!seen || e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || doc.querySelector("dialog[open]")) return;
+      step(e.key === "ArrowRight" ? 1 : -1);
+    });
   })();
-  /* phones: the games change only by swiping, so scrolling down goes straight past them */
-  var swipe = 0, swiping = false, from = 0, base = 0, at = 0;
-  function settle(i) { swipe += base - i; at = i; }
-  function go(t) {
-    scrollTo({ top: showEl.getBoundingClientRect().top + scrollY + (showEl.offsetHeight - innerHeight) * (t / total), behavior: "smooth" });
+  function step(dir) { var i = clamp(at + dir, 0, show.length - 1); if (i !== at) settle(i); }
+  function settle(i) {
+    stop(); swipe += at - i; at = i; show[i].done = false; tip.classList.add("is-done");
   }
+  /* end the film early: the card shrinks back into the cover */
+  function stop() { show[at].done = true; if (playing) { playing.el.pause(); playing = null; } }
   function load(g) {
     if (!g || !g.film || g.asked) return;
     g.asked = true;
@@ -269,27 +266,31 @@
   }
   function drawShow() {
     var b = showEl.getBoundingClientRect();
-    if (b.top < innerHeight * 2 && b.bottom > -innerHeight) load(show[Math.max(active, 0)]);
-    if (b.bottom < -50 || b.top > innerHeight + 50) { root.classList.remove("fx-film"); return; }
-    var want = clamp(-b.top / (b.height - innerHeight), 0, 1) * total;
-    if (!film) tl = show[at].card + STILL / 2;
-    else tl = tl === null || Math.abs(want - tl) > 2.5 ? want : tl + (want - tl) * 0.14;
-    /* where are we: which card is in front, how large it is, how far the film is */
-    var pos = 0, big = 0, now = 0;
-    show.forEach(function (g, i) {
-      if (tl < g.t0 && i) return;
-      pos = i + (i < show.length - 1 ? ease((tl - g.out) / MOVE) : 0);
-      big = 0;
-      if (g.film) big = ease((tl - g.t0 - REST) / GROW) * (1 - ease((tl - g.end) / SHRINK));
-    });
-    base = pos; if (!swiping) { from = Math.round(pos); swipe = Math.abs(swipe) < 0.002 ? 0 : swipe * 0.84; }
-    pos = clamp(pos + swipe, -0.35, show.length - 0.65);
-    now = clamp(Math.round(pos), 0, show.length - 1);
+    if (b.top < innerHeight * 2 && b.bottom > -innerHeight) load(show[at]);
+    var part = Math.min(b.bottom, innerHeight) - Math.max(b.top, 0);
+    seen = part > Math.min(b.height, innerHeight) * 0.6;
+    if (b.bottom < -50 || b.top > innerHeight + 50) {
+      if (playing) { playing.el.pause(); playing = null; big = 0; }
+      root.classList.remove("fx-film"); return;
+    }
+    if (!swiping) swipe = Math.abs(swipe) < 0.002 ? 0 : swipe * 0.86;
+    var pos = clamp(at + swipe, -0.35, show.length - 0.65), now = clamp(Math.round(pos), 0, show.length - 1), g = show[at];
+    /* start the film once the card has settled and most of the section is on screen */
+    if (g.film && g.ready && !g.done && !playing && seen && !swiping && Math.abs(swipe) < 0.02 && big < 0.02) {
+      playing = g; g.el.currentTime = 0;
+      var p = g.el.play(); if (p) p.catch(function () { if (playing === g) stop(); });
+    }
+    if (playing) {
+      if (!seen) { stop(); g.done = false; }
+      else if (playing.el.ended || playing.el.currentTime > playing.el.duration - 0.35) { playing = null; g.done = true; }
+    }
+    big = playing ? Math.min(1, big + 0.022) : Math.max(0, big - (Math.abs(swipe) > 0.02 ? 0.07 : 0.026));
+    var full = ease(big);
     var w = cards[0].offsetWidth, h = cards[0].offsetHeight, sw = stick.clientWidth, sh = stick.clientHeight;
     var cover = Math.max(sw / w, sh / h) * 1.01, off = sh / 2 - (stage.offsetTop + h / 2);
     var my2 = fine ? (my / innerHeight - 0.5) : 0, mx2 = fine ? (mx / innerWidth - 0.5) : 0;
     cards.forEach(function (c, i) {
-      var d = i - pos, ad = Math.abs(d), s = clamp(d, -1, 1), e = i === now ? big : 0, tl2 = (1 - Math.min(ad, 1)) * (1 - e);
+      var d = i - pos, ad = Math.abs(d), s = clamp(d, -1, 1), e = i === now ? full : 0, tl2 = (1 - Math.min(ad, 1)) * (1 - e);
       c.style.transform = "translate3d(" + (s * w * 0.62 + (d - s) * w * 0.3).toFixed(1) + "px," + (off * e).toFixed(1) + "px," + (-Math.min(ad, 2.5) * 340).toFixed(1) + "px) rotateY(" +
         (-s * 48 + tl2 * mx2 * 16).toFixed(2) + "deg) rotateX(" + (tl2 * -my2 * 12).toFixed(2) + "deg) scale(" + (1 + (cover - 1) * e).toFixed(4) + ")";
       c.style.opacity = clamp(2.3 - ad, 0, 1).toFixed(3);
@@ -299,22 +300,18 @@
       c.classList.toggle("is-active", i === now && e < 0.15);
       names[i].style.transform = "translate3d(" + (d * -60).toFixed(1) + "vw,0,0)";
       names[i].style.opacity = clamp(1 - ad * 1.6, 0, 1).toFixed(3);
-      var g = show[i];
-      if (!g.film) return;
-      var q = clamp((tl - g.play + GROW * 0.6) / (PLAY + GROW * 0.6), 0, 1);
-      dots[i].style.setProperty("--p", q.toFixed(3));
-      if (!g.ready || ad > 1) return;
-      /* fade back to the original cover while the card shrinks */
-      g.el.style.opacity = (1 - ease((tl - g.end) / SHRINK)).toFixed(3);
-      var t = q * (g.el.duration - 0.06);
-      if (!g.el.seeking && Math.abs(g.el.currentTime - t) > 0.02) g.el.currentTime = t;
+      var f = show[i]; if (!f.film || !f.ready) return;
+      /* while it plays the film covers the picture; afterwards it fades back to the original cover */
+      f.el.style.opacity = f === playing ? "1" : (i === now ? full : 0).toFixed(3);
+      dots[i].style.setProperty("--p", f === playing ? (f.el.currentTime / f.el.duration).toFixed(3) : f.done && i === at ? "1" : "0");
     });
-    title.style.opacity = (1 - big).toFixed(3);
-    stick.classList.toggle("is-big", big > 0.5); root.classList.toggle("fx-film", big > 0.1);
+    title.style.opacity = (1 - full).toFixed(3);
+    stick.classList.toggle("is-big", full > 0.5); root.classList.toggle("fx-film", full > 0.1);
     if (now !== active) {
       active = now; load(show[now]); load(show[now + 1]);
       stick.style.setProperty("--c", show[now].c);
       dots.forEach(function (d, i) { d.setAttribute("aria-current", String(i === now)); });
+      prev.disabled = now === 0; next.disabled = now === show.length - 1;
     }
   }
   /* the new sections push everything below down: let GSAP recalculate */
