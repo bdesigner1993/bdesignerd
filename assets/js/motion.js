@@ -4,7 +4,7 @@
 (function () {
   var me = document.currentScript && document.currentScript.src;
   if (!me) return;
-  var v = "?v=20261229";
+  var v = "?v=20261230";
   var css = document.createElement("link");
   css.rel = "stylesheet"; css.href = new URL("../css/fx.css" + v, me).href;
   document.head.appendChild(css);
@@ -41,10 +41,9 @@
     });
   }
   var tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-  gsap.set([".hero-text > *", ".machine", ".stripes i"], { autoAlpha: 1 });
+  gsap.set([".hero-text > *", ".machine"], { autoAlpha: 1 });
   root.classList.remove("motion");
-  tl.from(".stripes i", { yPercent: -120, duration: 1.1, stagger: 0.08, ease: "power4.out" }, 0)
-    .from(".hero h1 .ch", { yPercent: 115, rotate: 6, duration: 0.9, stagger: 0.035 }, 0.15)
+  tl.from(".hero h1 .ch", { yPercent: 115, rotate: 6, duration: 0.9, stagger: 0.035 }, 0.15)
     .from(".hero-role", { y: 24, autoAlpha: 0, duration: 0.6 }, 0.75)
     .from(".hero-lead", { y: 24, autoAlpha: 0, duration: 0.6 }, 0.85)
     .from(".hero-cta > *", { y: 20, autoAlpha: 0, duration: 0.5, stagger: 0.08 }, 0.95)
@@ -75,8 +74,6 @@
   if (!hasST) return;
   var ST = window.ScrollTrigger;
 
-  /* ---------- 2. stripes parallax ---------- */
-  gsap.to(".stripes", { yPercent: 18, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
   /* ---------- 3. client logos ---------- */
   gsap.from(".clients li", { y: 20, autoAlpha: 0, duration: 0.5, stagger: 0.07, ease: "power2.out",
