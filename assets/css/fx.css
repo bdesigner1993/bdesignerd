@@ -47,7 +47,7 @@ main { overflow-x: clip; }
 
 /* ---------- scroll-driven slot showcase ---------- */
 .fx-show { position: relative; }
-.fx-stick { --c: #7A0F0C; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--navy, #0D0E24); }
+.fx-stick { --c: #7A0F0C; position: relative; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--navy, #0D0E24); }
 .fx-stick::before { content: ""; position: absolute; inset: 0; background-color: var(--c); transition: background-color .7s ease; -webkit-mask: radial-gradient(ellipse 75% 70% at 50% 50%, #000 10%, transparent 100%); mask: radial-gradient(ellipse 75% 70% at 50% 50%, #000 10%, transparent 100%); }
 .fx-show-t { position: absolute; top: clamp(84px, 13vh, 130px); font-weight: 600; font-size: clamp(1.05rem, 1.6vw, 1.3rem); z-index: 3; }
 .fx-names { position: absolute; inset: 0; pointer-events: none; }
@@ -60,16 +60,13 @@ main { overflow-x: clip; }
 /* full-screen moment: a soft shade keeps the controls readable over the film */
 .fx-stick::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%; z-index: 2; pointer-events: none; background: linear-gradient(transparent, rgba(8,8,24,.85)); opacity: 0; transition: opacity .3s; }
 .fx-stick.is-big::after { opacity: 1; }
-.fx-skip { position: absolute; right: clamp(16px, 3vw, 44px); bottom: clamp(20px, 5vh, 46px); z-index: 4; background: rgba(13,14,36,.6); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; font: 600 .92rem/1 var(--text, sans-serif); padding: 12px 14px; cursor: pointer; }
-.fx-skip:hover { background: #fff; color: #0D0E24; }
 .fx-dots { position: absolute; bottom: clamp(20px, 5vh, 46px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; z-index: 3; padding: 0 12px; }
 .fx-dots button { background: none; border: 0; border-bottom: 2px solid rgba(255,255,255,.25); color: rgba(255,255,255,.72); font: 600 .92rem/1 var(--text, sans-serif); padding: 12px 10px; cursor: pointer; transition: color .2s, border-color .2s; }
 .fx-dots button { position: relative; }
 .fx-dots button::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--red-on-dark, #FF4A36); transform: scaleX(var(--p, 0)); transform-origin: left; }
 .fx-dots button:hover, .fx-dots button[aria-current="true"] { color: #fff; border-color: #fff; }
 @media (max-width: 700px) {
-  .fx-skip { top: 84px; bottom: auto; right: 12px; font-size: .8rem; padding: 10px; }
-  .fx-stage { width: 82vw; margin-top: 0; }
+    .fx-stage { width: 82vw; margin-top: 0; }
   .fx-names span { top: 25%; font-size: 9.6vw; }
   .fx-dots button { font-size: .8rem; padding: 10px 6px; }
 }
@@ -89,9 +86,7 @@ main { overflow-x: clip; }
 .fx-film .fx-cursor.is-big { opacity: 0; }
 .fx-stick.is-big .fx-dots { background: rgba(8,8,24,.72); border-radius: 12px; padding: 2px 12px 6px; }
 .fx-stick.is-big .fx-dots button { color: #fff; }
-.fx-stick.is-big .fx-skip { background: rgba(8,8,24,.8); }
-@media (max-width: 999px) { .fx-skip { display: none; } }
-
+.fx-stick.is-big 
 /* phones: swipe sideways through the games, up and down still scrolls the page */
 .fx-swipe { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
 .fx-swipe .fx-card { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
@@ -101,3 +96,12 @@ main { overflow-x: clip; }
 .fx-show.is-flat .fx-show-t { position: static; padding-top: 48px; }
 .fx-show.is-flat .fx-names { position: relative; inset: auto; width: 100%; height: clamp(44px, 12vw, 96px); margin: 18px 0 22px; }
 .fx-show.is-flat .fx-names span { top: 0; }
+
+/* computer: arrows, and a grab cursor for touch-free dragging */
+.is-film .fx-tip { display: none; }
+.is-film .fx-stick { min-height: 600px; }
+.fx-arrow { position: absolute; top: 50%; z-index: 4; width: 58px; height: 58px; margin-top: -29px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(13,14,36,.6); color: #fff; cursor: pointer; transition: background-color .2s, color .2s, opacity .2s; }
+.fx-arrow.is-prev { left: clamp(14px, 3vw, 48px); } .fx-arrow.is-next { right: clamp(14px, 3vw, 48px); }
+.fx-arrow:hover { background: #fff; color: #0D0E24; }
+.fx-arrow:disabled { opacity: 0; pointer-events: none; }
+.is-flat .fx-arrow { display: none; }
